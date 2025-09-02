@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Emotional Society — Issue #1 (Webcomic)</title>
+  <meta name="description" content="The Emotional Society — a 22-page digital comic with a randomized soundtrack.">
+  <style>
+    body{margin:0;background:#0b0b14;color:#f7f7fb;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;text-align:center}
+    .gate,.reader{display:none}
+    .gate.active,.reader.active{display:flex}
+    .gate{min-height:100dvh;align-items:center;justify-content:center;gap:20px;flex-direction:column;padding:24px}
+    .logo{font-size:clamp(22px,5vw,40px);font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .cover{width:min(90vw,900px);aspect-ratio:1325/2050;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid #ffffff22;background:#000}
+    .cover img{width:100%;height:100%;object-fit:cover}
+    button{cursor:pointer}
+    .cta{padding:14px 18px;border-radius:999px;background:linear-gradient(90deg,#ff5cc8,#7afcff);color:#000;font-weight:700;border:none}
+    .cta.secondary{background:#ffffff18;color:#fff;border:1px solid #ffffff44}
+    .reader{min-height:100dvh;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:70px 12px 24px}
+    .page{width:min(92vw,1000px);aspect-ratio:1325/2050;background:#000;border-radius:12px;overflow:hidden;border:1px solid #ffffff22;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .page img{width:100%;height:100%;object-fit:contain}
+    .nav{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:10px}
+    .nav button{background:#ffffff14;border:1px solid #ffffff33;color:#fff;padding:10px 14px;border-radius:10px;min-width:90px}
+    .pager{opacity:.75}
+    .controls{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;background:#1118;padding:6px 12px;border-radius:999px}
+    .controls button{background:#ffffff14;border:1px solid #ffffff33;color:#fff;padding:6px 10px;border-radius:999px}
+    .now{font-size:12px;opacity:.8;max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  </style>
+</head>
+<body>
+  <!-- Entry Gate -->
+  <section id="gate" class="gate active">
+    <div class="logo">The Emotional Society — Issue #1</div>
+    <div class="cover"><img id="coverImg" src="pages/page-01.svg" alt="Comic Cover"></div>
+    <p>Click enter to start the randomized soundtrack and open the comic reader. (Autoplay requires a click.)</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button id="enterBtn" class="cta">Enter & Play</button>
+      <button id="muteBtn" class="cta secondary">Enter (No Music)</button>
+    </div>
+  </section>
+
+  <!-- Reader -->
+  <section id="reader" class="reader">
+    <div class="controls">
+      <button id="prevBtn">← Prev</button>
+      <div class="pager"><span id="pageNum">1</span>/22</div>
+      <button id="nextBtn">Next →</button>
+      <button id="playPauseBtn">⏯</button>
+      <button id="nextTrackBtn">⏭</button>
+      <span class="now" id="nowPlaying">…</span>
+    </div>
+    <div class="page"><img id="pageImg" src="" alt="Comic Page"></div>
+  </section>
+
+  <!-- Audio -->
+  <audio id="bgm" preload="auto"></audio>
+
+  <script>
+    // === CONFIG ===
+    const PAGES = Array.from({length:22}, (_,i)=>`pages/page-${String(i+1).padStart(2,'0')}.svg`);
+    const PLAYLIST = [
+      "ShowMeHowURoll.m4a","Outmymind.m4a","InLoveCrazy.wav","SheCrazy.m4a","makethatmoney.m4a",
+      "WhateverUNeedOutroDJYOUNG.wav","getthatmoney (2).wav","GraveDancer.m4a","DontYourWorry.wav","Promisesoff.wav"
+    ];
+    // ==============
+
+    const gate = document.getElementById('gate');
+    const reader = document.getElementById('reader');
+    const enterBtn = document.getElementById('enterBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const pageImg = document.getElementById('pageImg');
+    const pageNum = document.getElementById('pageNum');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const nextTrackBtn = document.getElementById('nextTrackBtn');
+    const nowPlaying = document.getElementById('nowPlaying');
+    const bgm = document.getElementById('bgm');
+
+    let i = 0, order = [], currentTrack = "";
+
+    function shuffle(a){for(let j=a.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[a[j],a[k]]=[a[k],a[j]];}return a;}
+    function pickNextTrack(){
+      if(order.length===0) order = shuffle([...PLAYLIST]);
+      const t = order.shift(); if(!t) return;
+      currentTrack = t; bgm.src = "music/"+t; nowPlaying.textContent = "Now playing: "+t;
+      bgm.play().catch(()=>{});
+    }
+    bgm.addEventListener('ended', pickNextTrack);
+
+    function showPage(index){
+      i = Math.max(0,Math.min(PAGES.length-1,index));
+      pageImg.src = PAGES[i]; pageNum.textContent = i+1;
+    }
+
+    function enter(withMusic){
+      gate.classList.remove('active'); reader.classList.add('active');
+      showPage(0); if(withMusic) pickNextTrack();
+    }
+
+    // UI
+    enterBtn.onclick = ()=>enter(true);
+    muteBtn.onclick = ()=>enter(false);
+    prevBtn.onclick = ()=>showPage(i-1);
+    nextBtn.onclick = ()=>showPage(i+1);
+    playPauseBtn.onclick = ()=>{ if(bgm.paused) bgm.play(); else bgm.pause(); };
+    nextTrackBtn.onclick = pickNextTrack;
+    window.onkeydown = e=>{if(e.key==="ArrowRight") showPage(i+1); if(e.key==="ArrowLeft") showPage(i-1);};
+
+    // preload cover
+    document.getElementById('coverImg').src = PAGES[0];
+  </script>
+</body>
+</html>
